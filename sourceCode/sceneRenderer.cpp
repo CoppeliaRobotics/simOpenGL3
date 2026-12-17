@@ -1024,7 +1024,8 @@ void SceneRenderer::renderShadowMaps(GLFuncs& gl)
 void SceneRenderer::renderOpaque(GLFuncs& gl)
 {
     m_sceneProgram.use(gl);
-    m_sceneProgram.set(gl, m_uShadowEnabled, m_shadowAtlas.isValid() ? 1 : 0);
+    m_sceneProgram.set(gl, m_uShadowEnabled,
+                        (m_shadowsActive && m_shadowAtlas.isValid()) ? 1 : 0);
     m_shadowAtlas.bind(gl, kUnitShadow);
 
     gl.glEnable(GL_DEPTH_TEST);
@@ -1078,7 +1079,8 @@ void SceneRenderer::renderTranslucent(GLFuncs& gl)
         return;
 
     m_sceneProgram.use(gl);
-    m_sceneProgram.set(gl, m_uShadowEnabled, m_shadowAtlas.isValid() ? 1 : 0);
+    m_sceneProgram.set(gl, m_uShadowEnabled,
+                        (m_shadowsActive && m_shadowAtlas.isValid()) ? 1 : 0);
     m_shadowAtlas.bind(gl, kUnitShadow);
 
     gl.glEnable(GL_DEPTH_TEST);
@@ -1916,7 +1918,11 @@ void SceneRenderer::renderFrame(GLFuncs& gl, OffscreenTarget& target, FrameData&
         return;
     }
 
-    renderShadowMaps(gl);
+    // Shadows are skipped when the frame asks for it (and never used for colour
+    // coded frames, which return earlier).
+    m_shadowsActive = !m_camera.shadowsDisabled && m_settings.shadowsEnabled;
+    if (m_shadowsActive)
+        renderShadowMaps(gl);
 
     target.beginScene(gl, m_camera.backgroundColor);
 

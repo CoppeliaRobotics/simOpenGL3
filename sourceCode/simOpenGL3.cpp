@@ -369,8 +369,12 @@ void handleStart(void** data)
     camera.width = width;
     camera.height = height;
     camera.perspective = (readInt(data[5], 0) & 1) == 0;
-    // data[29]: the engine wants a colour coded frame (handles as colours).
-    camera.colorCoded = readInt(data[29], 0) != 0;
+    // data[29] carries two flags: bit 0 asks for a colour coded frame (handles as
+    // colours), bit 1 asks for no shadows.  A colour coded frame never uses
+    // shadows anyway, so that bit is only meaningful for shaded frames.
+    const int renderFlags = readInt(data[29], 0);
+    camera.colorCoded = (renderFlags & 1) != 0;
+    camera.shadowsDisabled = (renderFlags & 2) != 0;
     camera.viewAngle = readFloat(data[8], 1.0f);
     camera.nearPlane = readFloat(data[9], 0.01f);
     camera.farPlane = readFloat(data[10], 10.0f);

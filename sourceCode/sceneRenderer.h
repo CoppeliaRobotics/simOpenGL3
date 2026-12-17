@@ -47,7 +47,8 @@ struct CameraData
     float fogEnd = 1.0f;
     float fogDensity = 0.0f;
     bool fogEnabled = false;
-    bool colorCoded = false; // write object handles instead of shaded colour
+    bool colorCoded = false;      // write object handles instead of shaded colour
+    bool shadowsDisabled = false; // the frame asks for no shadows at all
 };
 
 // One marker object, copied out of the ext-renderer callback.  The engine hands
@@ -252,6 +253,7 @@ private:
 private:
     RenderSettings m_settings;
     bool m_ready = false;
+    bool m_shadowsActive = false; // shadows were rendered for this frame
 
     GpuProgram m_sceneProgram;
     GpuProgram m_depthProgram;

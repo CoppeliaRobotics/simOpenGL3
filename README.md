@@ -138,13 +138,18 @@ them:
   `data[13]`/`data[14]` is always applied (the `local` option no longer exists):
   points and per-item quaternions are relative to it. It arrives in double
   precision, with the quaternion in (qx, qy, qz, w) order.
-* **Colour coded frames** are supported: when the start callback asks for one
-  (`data[29]` != 0, a vision sensor in "color coded" render mode) the scene is
-  drawn through a flat, unlit program that writes the object handle as the
-  colour, `(h & 255, (h >> 8) & 255, (h >> 16) & 255)`, with no shadows, no
-  exposure/tone mapping and no sRGB encode, so the read-back bytes decode back
-  to the handles exactly. Meshes use `data[32]`, markers `data[15]`; the
-  background is white.
+* **`data[29]` of the start callback carries two flags**:
+  - bit 0 (`1`): a **colour coded** frame (a vision sensor in "color coded"
+    render mode). The scene is drawn through a flat, unlit program that writes
+    the object handle as the colour, `(h & 255, (h >> 8) & 255, (h >> 16) & 255)`,
+    with no shadows, no exposure/tone mapping and no sRGB encode, so the
+    read-back bytes decode back to the handles exactly. Meshes use `data[32]`,
+    markers `data[15]`, point clouds and oc-trees their own object handle; the
+    background is white.
+  - bit 1 (`2`): **no shadows** for this frame - the shadow maps are not
+    rendered and the scene is shaded without them, which is what a sensor that
+    does not need shadows wants to pay less for. A colour coded frame never uses
+    shadows regardless of this bit.
 * Blinn-Phong with CoppeliaSim's diffuse/specular material model, so scenes
   keep their look: the diffuse term is material diffuse x light diffuse, the
   highlight is material specular x light specular. CoppeliaSim shapes only

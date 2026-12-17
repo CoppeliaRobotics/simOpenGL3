@@ -903,6 +903,61 @@ int main(int, char**)
     }
 
 
+    // The per frame "no shadows" flag (bit 1 of data[29]) must render exactly like
+    // a renderer that was built without shadows, and must differ from the shaded
+    // image, otherwise the flag does nothing.
+    {
+        RenderSettings noShadowSettings = settings;
+        noShadowSettings.shadowsEnabled = false;
+
+        SceneRenderer noShadowRenderer;
+        if (!noShadowRenderer.initialize(*gl, noShadowSettings))
+            return 20;
+        OffscreenTarget noShadowTarget;
+        if (!noShadowTarget.create(*gl, width, height, noShadowSettings))
+            return 21;
+        noShadowRenderer.uploadGeometry(*gl, 1, positions.data(), int(positions.size() / 3),
+                                        normals.data(), int(normals.size() / 3), uvs.data(),
+                                        int(uvs.size() / 2), indices.data(), int(indices.size()));
+        noShadowRenderer.uploadGeometry(*gl, 2, groundPositions, 4, groundNormals, 6, groundUvs, 6,
+                                        groundIndices, 6);
+
+        std::vector<unsigned char> registered(std::size_t(width) * std::size_t(height) * 3, 0);
+        noShadowRenderer.renderFrame(*gl, noShadowTarget, frame, registered.data(), nullptr, true,
+                                     false);
+
+        // same scene, same renderer settings as the main frame, flag set
+        FrameData flagged = frame;
+        flagged.camera.shadowsDisabled = true;
+        std::vector<unsigned char> fromFlag(std::size_t(width) * std::size_t(height) * 3, 0);
+        renderer.renderFrame(*gl, target, flagged, fromFlag.data(), nullptr, true, false);
+
+        std::size_t differing = 0;
+        for (std::size_t i = 0; i < registered.size(); ++i)
+        {
+            const int a = int(registered[i]);
+            const int b = int(fromFlag[i]);
+            if (std::abs(a - b) > 1)
+                ++differing;
+        }
+        std::size_t comparedToShaded = 0;
+        for (std::size_t i = 0; i < registered.size(); ++i)
+        {
+            if (std::abs(int(registered[i]) - int(rgb[i])) > 1)
+                ++comparedToShaded;
+        }
+        std::printf("no-shadow flag: %zu bytes differ from a shadowless renderer, "
+                    "%zu from the shaded image\n",
+                    differing, comparedToShaded);
+        if (differing > 0 || comparedToShaded < 100)
+        {
+            logError("the per frame no-shadow flag does not behave like disabled shadows");
+            return 22;
+        }
+
+        noShadowRenderer.shutdown(*gl);
+    }
+
     // The octree must stay at the same world position whatever the camera does.
     // Two cameras, same frame: the rendered centroid has to follow the projected
     // centre of the octree's world bounding box.
